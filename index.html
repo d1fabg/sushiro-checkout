@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>寿司郎 结账预览</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(180deg, #FFF4F6 0%, #FFE8EC 100%);
+    padding: 20px 0 140px;
+    min-height: 100vh;
+  }
+
+  /* 标题区 */
+  .header {
+    text-align: center;
+    padding: 40px 0 28px;
+  }
+  .logo {
+    width: 95px;
+    height: 95px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #FFB8C6;
+    padding: 12px;
+    margin: 0 auto 14px;
+    box-shadow: 0 4px 16px rgba(255, 143, 163, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+  }
+  .logo svg { width: 100%; height: 100%; }
+  .title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #FF8FA3;
+    letter-spacing: 3px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #D4A0A8;
+    margin-top: 6px;
+  }
+
+  /* 盘子列表 */
+  .container { padding: 0 16px; }
+  .plate-item {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border-radius: 20px;
+    padding: 16px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 16px rgba(255, 143, 163, 0.08);
+    border: 1px solid #FFF0F3;
+    transition: transform 0.15s;
+  }
+  .plate-item:active { transform: scale(0.98); }
+
+  .plate-img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid #FFE0E5;
+    flex-shrink: 0;
+    background: #FFF9FA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    overflow: hidden;
+  }
+  .plate-img svg { width: 36px; height: 36px; }
+
+  .plate-info { flex: 1; margin-left: 14px; }
+  .plate-name { font-size: 18px; font-weight: 600; color: #555; display: block; }
+  .plate-price { font-size: 15px; color: #FF8FA3; font-weight: 600; margin-top: 2px; display: block; }
+
+  .plate-counter { display: flex; align-items: center; margin: 0 12px; }
+  .counter-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #FFF0F3; border: none;
+    font-size: 20px; font-weight: 600; color: #FF8FA3;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+  .counter-btn:active { background: #FFD4DE; }
+  .counter-num { min-width: 40px; text-align: center; font-size: 20px; font-weight: 600; color: #555; }
+
+  .plate-subtotal { min-width: 60px; text-align: right; font-size: 18px; font-weight: 700; color: #FF8FA3; }
+
+  /* 合计栏 */
+  .total-bar {
+    position: fixed; left: 0; bottom: 0; width: 100%;
+    background: #fff; display: flex; align-items: center;
+    justify-content: space-between; padding: 18px 28px;
+    box-shadow: 0 -4px 20px rgba(255, 143, 163, 0.12); z-index: 100;
+    border-top: 2px solid #FFF0F3;
+  }
+  .total-label { font-size: 14px; color: #D4A0A8; display: block; }
+  .total-dish { font-size: 13px; color: #C8A0A8; margin-top: 2px; display: block; }
+  .total-price { font-size: 34px; font-weight: 800; color: #FF8FA3; }
+
+  /* 重置按钮 */
+  .reset-btn {
+    position: fixed; right: 20px; bottom: 100px;
+    width: 64px; height: 64px; border-radius: 50%;
+    background: #FF8FA3; color: #fff; border: none;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255, 143, 163, 0.35); z-index: 101;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .reset-btn:active { opacity: 0.8; transform: scale(0.95); }
+
+  /* 微信分享提示 */
+  .share-tip {
+    text-align: center;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #D4A0A8;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <!-- 内联 SVG 寿司 Logo -->
+  <div class="logo">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- 盘子 -->
+      <ellipse cx="50" cy="72" rx="42" ry="10" fill="#F0E0D0" stroke="#E0C8B0" stroke-width="2"/>
+      <!-- 米饭 -->
+      <ellipse cx="50" cy="45" rx="28" ry="20" fill="#FFFEF5" stroke="#E8E0D0" stroke-width="1.5"/>
+      <!-- 三文鱼 -->
+      <path d="M22 40 Q30 20 50 22 Q70 20 78 40 Q72 35 50 35 Q28 35 22 40Z" fill="#FF8FA3" opacity="0.9"/>
+      <path d="M26 38 L32 28 M36 36 L42 26 M46 34 L50 24 M54 34 L58 26 M64 36 L68 28 M72 38 L74 30" stroke="#FFF" stroke-width="1.5" opacity="0.4"/>
+      <!-- 点缀 -->
+      <circle cx="50" cy="30" r="3" fill="#FFB8C6"/>
+    </svg>
+  </div>
+  <div class="title">寿司郎 结账单</div>
+  <div class="subtitle">※ 价格不含税</div>
+</div>
+
+<div class="container" id="app"></div>
+
+<div class="total-bar">
+  <div>
+    <span class="total-label">合计</span>
+    <span class="total-dish" id="totalDish">0 碟</span>
+  </div>
+  <span class="total-price" id="totalPrice">¥0</span>
+</div>
+
+<button class="reset-btn" onclick="resetAll()">清空</button>
+
+<script>
+// ===== 盘子数据 =====
+const plateData = [
+  { name: '白盘', price: 8,  count: 0, color: '#F5F5F5', emoji: '🍣' },
+  { name: '红盘', price: 10, count: 0, color: '#FFE0E0', emoji: '🍣' },
+  { name: '银盘', price: 15, count: 0, color: '#E8E8E8', emoji: '🍣' },
+  { name: '金盘', price: 20, count: 0, color: '#FFF3CD', emoji: '🍣' },
+  { name: '黑盘', price: 28, count: 0, color: '#E0E0E0', emoji: '🍣' },
+]
+
+// ===== 内联 SVG 生成（替代外部图片） =====
+function plateSVG(color) {
+  return `
+    <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="30" cy="30" r="28" fill="${color}" stroke="#E8D0D6" stroke-width="1.5"/>
+      <ellipse cx="30" cy="32" rx="18" ry="12" fill="#FFFEF8" stroke="#EDE0D5" stroke-width="1"/>
+      <ellipse cx="30" cy="27" rx="16" ry="9" fill="#FF8FA3" opacity="0.75"/>
+      <!-- 白色条纹 -->
+      <line x1="18" y1="26" x2="22" y2="22" stroke="#FFF" stroke-width="1.2" opacity="0.6"/>
+      <line x1="26" y1="24" x2="28" y2="20" stroke="#FFF" stroke-width="1.2" opacity="0.6"/>
+      <line x1="34" y1="24" x2="32" y2="20" stroke="#FFF" stroke-width="1.2" opacity="0.6"/>
+      <line x1="42" y1="26" x2="38" y2="22" stroke="#FFF" stroke-width="1.2" opacity="0.6"/>
+    </svg>`
+}
+
+// ===== 渲染 =====
+function render() {
+  let html = ''
+  plateData.forEach((p, i) => {
+    const sub = p.price * p.count
+    html += `
+      <div class="plate-item">
+        <div class="plate-img">${plateSVG(p.color)}</div>
+        <div class="plate-info">
+          <span class="plate-name">${p.name}</span>
+          <span class="plate-price">¥${p.price}</span>
+        </div>
+        <div class="plate-counter">
+          <button class="counter-btn" onclick="change(${i}, -1)">−</button>
+          <span class="counter-num" id="count-${i}">${p.count}</span>
+          <button class="counter-btn" onclick="change(${i}, 1)">+</button>
+        </div>
+        <span class="plate-subtotal" id="sub-${i}">¥${sub}</span>
+      </div>
+    `
+  })
+  document.getElementById('app').innerHTML = html
+  updateTotal()
+}
+
+function change(index, delta) {
+  const p = plateData[index]
+  p.count = Math.max(0, p.count + delta)
+  document.getElementById(`count-${index}`).textContent = p.count
+  document.getElementById(`sub-${index}`).textContent = `¥${p.price * p.count}`
+  updateTotal()
+}
+
+function updateTotal() {
+  let totalPrice = 0, totalDishes = 0
+  plateData.forEach(p => {
+    totalPrice += p.price * p.count
+    totalDishes += p.count
+  })
+  document.getElementById('totalPrice').textContent = `¥${totalPrice}`
+  document.getElementById('totalDish').textContent = `${totalDishes} 碟`
+}
+
+function resetAll() {
+  plateData.forEach(p => p.count = 0)
+  render()
+}
+
+render()
+</script>
+</body>
+</html>
